@@ -1,189 +1,41 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/f5L5wp83)
+# Autonomous Drone Navigation (MDP Solver)
 
-# Drone MDP Challenge
+An Artificial Intelligence course project implementing an autonomous drone path-planning and decision-making agent modeled as a **Markov Decision Process (MDP)**. The agent computes optimal policies over a stochastic grid environment featuring damage levels, intermediate rewards, and portals, connected to an interactive browser-based simulator via a local Python server.
 
-## Overview
+## Key Algorithmic Features
 
-In this project, you will model a drone navigation problem as a **Markov Decision Process (MDP)** and compute an optimal policy using the **Value Iteration** algorithm.
+- **Multi-Stage Value Iteration:** Solves the Bellman optimality equations using the environment's discount factor (`gamma`) with convergence threshold $\theta = 10^{-4}$ (up to 500 iterations).
+- **Auxiliary Compass Value Function (`V_compass`):** Computes a high-discount ($\gamma = 0.99$) guiding value function used as a deterministic tie-breaker and safe fallback across states.
+- **Episode-Aware Adaptive Strategy:**
+  - **Phase 1 (Anti-Portal Exploration / Reward Sweeping):** Runs a two-stage Value Iteration (`V_base` + `V_final`) with portal jump penalties and an asymptotic action-tolerance window to safely gather intermediate rewards before exiting.
+  - **Phase 2 (Optimized Goal-Seeking):** Transitions to a streamlined Value Iteration policy with progressive damage-cost reward shaping (`DMG_COST`) to maximize expected return.
+- **Policy Cycle Detection & Resolution:** Post-processes the extracted policy by tracing most-probable transitions from every state; whenever a non-terminal loop is detected, the cycle is broken by redirecting its highest-value state toward the safest action guided by `V_compass`.
+- **Convergence Tracking & Visualization:** Logs value maps (`_V`) and Bellman residual histories (`_delta_history`) for offline analysis and visualization.
+- **Technical Report:** Full mathematical modeling, experimental analysis, and results are documented in [`AI.pdf`](./AI.pdf).
 
-The drone operates in a stochastic grid-world environment containing hazards, portals, repair stations, and a goal state. Your objective is to maximize the expected cumulative reward while safely reaching the target.
+## Project Structure
 
----
+- `Policy.py` — Core MDP solver implementing multi-stage Value Iteration, reward shaping, adaptive phase switching, and cycle-breaking logic.
+- `Server.py` — Local Python server interfacing `Policy.py` with the browser-based simulator.
+- `drone_mdp_v2.html` — Interactive web frontend for simulating and watching the drone execute the computed policy.
+- `local_env.py` — Local environment wrapper for offline testing and evaluation.
+- `visualize.py` — Visualization utilities for plotting state values and Value Iteration convergence curves.
+- `doc.html` — Course problem specification and environment reference.
+- `AI.pdf` — Final project analysis report.
 
-## Learning Objectives
+## Team Project & Contributions
 
-By completing this project, you will:
+Developed collaboratively in a 2-person team using a pair-programming workflow (jointly responsible for MDP formulation, Value Iteration tuning, reward shaping, cycle-breaking logic, testing, and authoring the final technical report).
 
-- Model a real-world problem as an MDP
-- Implement the Value Iteration algorithm
-- Work with stochastic transitions
-- Design and analyze reward functions
-- Extract optimal policies from value functions
-- Visualize value functions and policies
+## Usage
 
----
+Requires **Python 3**.
 
-## Environment
-
-The environment is a randomly generated grid with dimensions ranging from **9×9** to **15×15**.
-
-Each state is represented as:
-
-```python
-(row, column, damage)
-```
-
-where:
-
-- `row` : grid row
-- `column` : grid column
-- `damage` : drone damage level (0–4)
-
-A damage level of **5** represents a crash and terminates the episode.
-
----
-
-## Cell Types
-
-| Cell Type | Effect |
-|------------|---------|
-| Normal Cell | Standard movement cost |
-| Wall | Cannot be entered |
-| Goal | Terminal state with +300 reward |
-| Storm Level 1 | -50 reward, damage +1 |
-| Storm Level 2 | -100 reward, damage +1 |
-| Storm Level 3 | -125 reward, damage +2 |
-| First Aid | +25 reward, damage -1 (single use) |
-| Portal | Teleports to paired portal, -5 reward |
-| Storm Region | Additional expected penalty |
-
----
-
-## Actions
-
-The drone can choose one of the following actions:
-
-- North
-- South
-- East
-- West
-
-Actions are **stochastic**. The drone may deviate from the intended direction according to the transition probabilities provided by the environment.
-
----
-
-## Task
-
-Implement the policy computation function using **Value Iteration**.
-
-Your implementation should:
-
-1. Read environment parameters
-2. Retrieve all states
-3. Initialize state values
-4. Perform Value Iteration until convergence
-5. Extract the optimal action for each state
-6. Return the final policy
-
-Expected output format:
-
-```python
-{
-    (row, col, damage): action
-}
-```
-
----
-
-## Required Visualizations
-
-In addition to the policy implementation, submit a visualization script that generates the following figures.
-
-### 1. Value Function Heatmap
-
-Visualize state values on the grid.
-
-- One heatmap for each damage level
-
-### 2. Convergence Curve
-
-Plot the maximum value update per iteration.
-
-The curve should demonstrate convergence of the Value Iteration process.
-
-### 3. Policy Visualization
-
-Visualize the final policy using directional arrows.
-
-- One figure for each damage level
-- Goal and wall cells should be clearly distinguished
-
----
-
-## Evaluation
-
-Your policy will be evaluated over **5 independent episodes**.
-
-| Criterion | Weight |
-|------------|----------|
-| Goal Reach Rate | 40% |
-| Total Reward | 30% |
-| Crash Avoidance | 15% |
-| Policy Coverage | 15% |
-
-Additional credit may be awarded for accurately modeling and utilizing all environment features.
-
----
-
-## Running the Project
-
-Install dependencies:
+1. Start the local policy server:
 
 ```bash
-pip install flask flask-cors
+python Server.py
 ```
 
-Run the server:
-
-```bash
-python server.py
-```
-
-Then:
-
-1. Implement the policy function
-2. Launch the provided interface
-3. Observe the execution of five evaluation episodes
-
----
-
-## Deliverables
-
-### Required Files
-
-- `policy.py`
-- Visualization script
-- Technical report (PDF)
-
-### Technical Report
-
-Your report should include:
-
-- MDP formulation
-- Value Iteration implementation details
-- Reward modeling
-- Transition modeling
-- Policy extraction process
-- Experimental results
-- Required visualizations
-
----
-
-## Course Information
-
-**Course:** Fundamentals and Applications of Artificial Intelligence  
-**Project:** Drone MDP Challenge  
-**Instructor:** Dr. Marzieh Hosseini  
-**Teaching Assistants:** Masih Roughani, Marzieh Karami, Fatemeh Sayadzade  
-**Department:** Faculty of Computer Engineering, University of Isfahan  
-**Semester:** Spring 2026
+2. Open `drone_mdp_v2.html` in a web browser to connect to the local server and run the drone simulation.
+3. *(Optional)* Use `local_env.py` and `visualize.py` for offline testing and convergence visualization.
